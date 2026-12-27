@@ -1,6 +1,11 @@
 #include <iostream>
+#include <fstream>
+#include <algorithm>
+#include <cassert>
 #include <cstdint>
 #include <string>
+#include <sstream>
+#include <span>
 #include <vector>
 #include <string.h>
 #include <arpa/inet.h>

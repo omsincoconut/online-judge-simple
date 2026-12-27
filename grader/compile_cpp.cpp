@@ -2,10 +2,6 @@
 #include "../common/common.h"
 
 void compile_cpp(const std::string &filename, const std::string &objectname) {
-    if (!check_file_extension(filename, ".cpp")) {
-        throw std::invalid_argument("Filename does not end with .cpp");
-    }
-
     pid_t pid = fork();
     if (pid == -1) {
         std::cout << "Fork failed" << std::endl;

@@ -19,7 +19,11 @@ std::pair<std::vector<std::vector<std::byte>>, int> NetworkInterface::read_msgs(
         read_result = read(fd, read_buf, BUFFER_SIZE);
 
         if (read_result > 0 || (read_result == -1 && errno == EINTR)) {
-            for (int i = 0; i < read_result; i++) process_byte(read_buf[i]);
+            for (int i = 0; i < read_result; i++) {
+                if (process_byte(read_buf[i])) {
+                    result.push_back(pending_message);
+                }
+            }
             continue;
         }
 
@@ -27,22 +31,12 @@ std::pair<std::vector<std::vector<std::byte>>, int> NetworkInterface::read_msgs(
     }
 }
 
-std::pair<ssize_t, int> NetworkInterface::write_msg(std::vector<std::byte> msg) {
-    ssize_t result = 0;
-    ssize_t write_result;
+std::pair<ssize_t, int> NetworkInterface::write_msg(std::span<std::byte> msg) {
+    if (msg.size() >= (1<<16)) throw std::invalid_argument("msg too long");
 
-    while (true) {
-        write_result = write(fd, &msg[result], (ssize_t)msg.size() - result);
-
-        if (write_result >= 0) {
-            result += write_result;
-            continue;
-        }
-
-        if (errno == EINTR) continue;
-
-        return {result, errno};
-    }
+    std::vector<std::byte> length_header = {(std::byte)(msg.size()>>8), (std::byte)(msg.size()&255)};
+    write_msg_raw(length_header);
+    return write_msg_raw(msg);
 }
 
 int NetworkInterface::get_fd() const {
@@ -59,6 +53,10 @@ NetworkInterface::~NetworkInterface() {
 }
 
 NetworkInterface& NetworkInterface::operator=(NetworkInterface &&x) noexcept {
+    if (this == &x) return *this;
+    if (this-> fd != -1) close(this->fd);
+
+    memcpy(this->read_buf, x.read_buf, sizeof(this->read_buf));
     this->pending_message = std::move(x.pending_message);
     this->fd = x.fd;
     this->remaining_read = x.remaining_read;
@@ -104,4 +102,23 @@ bool NetworkInterface::process_byte(std::byte c) {
         default:
             throw std::runtime_error("Invalid reader_state");
     }
+}
+
+std::pair<ssize_t, int> NetworkInterface::write_msg_raw(std::span<std::byte> msg) {
+    ssize_t result = 0;
+    ssize_t write_result;
+
+    while (result < msg.size()) {
+        write_result = write(fd, &msg[result], (ssize_t)msg.size() - result);
+
+        if (write_result >= 0) {
+            result += write_result;
+            continue;
+        }
+
+        if (errno == EINTR) continue;
+
+        return {result, errno};
+    }
+    return {result, 0};
 }
