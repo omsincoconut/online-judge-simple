@@ -1,5 +1,5 @@
 #include "run_executable.h"
-#include "../common/headers.h"
+#include "../common/common.h"
 
 void run_executable(const std::string &executable_name,
         const std::string &input_filename,

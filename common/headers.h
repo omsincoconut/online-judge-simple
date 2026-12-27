@@ -1,9 +1,11 @@
 #include <iostream>
+#include <cstdint>
 #include <string>
+#include <vector>
 #include <string.h>
+#include <arpa/inet.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/socket.h>
 #include <sys/wait.h>
-
-// helpful functions
-bool check_file_extension(const std::string&, const std::string&);
+#include <netinet/in.h>

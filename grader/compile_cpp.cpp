@@ -1,5 +1,5 @@
 #include "compile_cpp.h"
-#include "../common/headers.h"
+#include "../common/common.h"
 
 void compile_cpp(const std::string &filename, const std::string &objectname) {
     if (!check_file_extension(filename, ".cpp")) {
